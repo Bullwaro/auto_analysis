@@ -155,18 +155,79 @@ df['sales'] = df['sales'].abs()
 
 #Дата продажи
 months_map = {
-    "январь": 0, "февраль": 1, "март": 2, "апрель": 3,
-    "май": 4, "июнь": 5, "июль": 6, "август": 7,
-    "сентябрь": 8, "октябрь": 9, "ноябрь": 10, "декабрь": 11
+    "январь": 1, "февраль": 2, "март": 3, "апрель": 4,
+    "май": 5, "июнь": 6, "июль": 7, "август": 8,
+    "сентябрь": 9, "октябрь": 10, "ноябрь": 11, "декабрь": 12
+}
+df['month'] = df['month'].str.lower().map(months_map)
+
+#Создаём столбец, не убирая время, чтобы сохранить функционал datetime
+df['sale_date'] = (
+    pd.to_datetime({
+        'year': df['year'],
+        'month': df['month'],
+        'day': 1
+    }) + pd.offsets.MonthEnd(0)
+)
+df = df.drop(columns=['year', 'month'])
+
+#Неявные дубликаты в названиях дилерских центров
+import re
+def stripper(string: str):
+    return re.sub(r'[\s.,-]+', '', string.lower())
+
+companies = [
+    'Mercur Auto', 'Автоцентр-Бавария', 'БИПЭК АВТО',
+    'КВЦ-АВТО', 'Вираж', 'Меридиан АВТО', 'СемАЗ',
+    'Hino Motors', 'Тойота Центр', 'VOLVO CAR',
+    'Toyota City', 'Subaru Motor', 'Cadillac',
+    'Авто Сити', 'Ford', 'Кристалл Авто',
+    'Daewoo Bus', 'ASTER AUTO', 'Scania Central',
+    'Равон Моторс', 'HYUNDAI MOTORS', 'Лексус',
+    'Allur Auto', 'Hyundai Center', 'Hyundai Auto',
+    'Hyundai Premium', 'Eurasia Motor', 'Сары Арка',
+    'ALAN MOTORS', 'Nissan Center', 'Автомир-Центр',
+    'АЦ КАМАЗ', 'Автоцентр КАМАЗ', 'Auto Trader'
+]
+
+dealer_map = {
+    'Автоцентр КАМАЗ' : 'АЦ КАМАЗ'
 }
 
-df['']
-df['sale_date'] = pd.to_datetime(df[['year', 'month']], )
-print(df['month'].unique())
+#Удаляем неявные дубликаты
+for company in companies:
+    mask = df['dealer_name'].apply(stripper).str.contains(stripper(company))
+    df.loc[mask, 'dealer_name'] = company
+df['dealer_name'] = df['dealer_name'].replace(dealer_map)
 
-'''
+#Вывод ещё не прописанных в companies названий дилерских центров
+for company in sorted(df['dealer_name'].unique()):
+    if company not in companies:
+        print(company)
+
+print(df['dealer_name'].unique())
+
+#Удаляем неявные дубликаты в названиях компаний
+company_map = {
+    'Mercur Autos': 'Mercur Auto',
+    'Хино Моторс Казахстан': 'Hino Motors',
+    'Автокапитал': 'Autokapital',
+    'Каспиан Моторс': 'Caspian Motors',
+    'ММС Рус': 'MMC RUS',
+    'Равон Моторс Казахстан': 'Ravon Motors Kazakstan'
+}
+
+df['company'] = df['company'].str.strip().replace(company_map)
+
+print(sorted(df['company'].unique()))
+
+#Редактируем объём двигателя
+df['volume'] = df['volume'].str.replace(r'[^0-9,.]', '', regex=True)
+df['volume'] = df['volume'].str.replace(',', '.')
+df['volume'] = df['volume'].replace('', np.nan)
+print(df['volume'].unique())
+
 volume_list = df['volume'].unique()
 for t in volume_list:
     if isinstance(t, str) and re.search(r'[a-zA-ZА-Яа-я]', t):
         print(t)
-'''
