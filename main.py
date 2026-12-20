@@ -4,6 +4,7 @@ from thefuzz import fuzz
 import re
 import matplotlib.pyplot as plt
 import seaborn as sns
+from statsmodels.stats.weightstats import DescrStatsW
 
 PATH = 'data/autokz2019.csv'
 
@@ -299,6 +300,25 @@ plt.ylabel('Плотность вероятности')
 plt.tight_layout()
 plt.show()
 
+#Аналог describe с учётом количества
+price_clean = df[['price', 'quantity']].dropna()
+price_clean = price_clean[price_clean['quantity'] > 0]
+
+price_stats = DescrStatsW(
+    price_clean['price'],
+    weights=price_clean['quantity']
+)
+
+print('\n\n')
+print(visual_dict['price'][1])
+print('Количество автомобилей:', price_stats.nobs)
+print('Среднее:', price_stats.mean)
+print('Стандартное отклонение:', price_stats.std)
+print('Минимум:', price_clean['price'].min())
+print('Квартили:')
+print(price_stats.quantile([0.1, 0.25, 0.5, 0.75, 0.9]))
+print('Максимум:', price_clean['price'].max())
+
 #Объёмы двигателей
 plt.figure(figsize=(10, 5))
 sns.kdeplot(
@@ -315,6 +335,25 @@ plt.ylabel('Плотность вероятности')
 plt.tight_layout()
 plt.show()
 
+#Аналог describe с учётом количества
+volume_clean = df[['volume', 'quantity']].dropna()
+volume_clean = volume_clean[volume_clean['quantity'] > 0]
+
+volume_stats = DescrStatsW(
+    volume_clean['volume'],
+    weights=volume_clean['quantity']
+)
+
+print('\n\n')
+print(visual_dict['volume'][1])
+print('Количество автомобилей:', volume_stats.nobs)
+print('Среднее:', volume_stats.mean)
+print('Стандартное отклонение:', volume_stats.std)
+print('Минимум:', volume_clean['volume'].min())
+print('Квартили:')
+print(volume_stats.quantile([0.1, 0.25, 0.5, 0.75, 0.9]))
+print('Максимум:', volume_clean['volume'].max())
+
 
 #Год выпуска
 df.groupby('year_prod')['quantity'].sum().sort_index().plot(
@@ -328,6 +367,7 @@ plt.xlabel(visual_dict['year_prod'][1])
 plt.ylabel('Количество автомобилей')
 plt.tight_layout()
 plt.show()
+print('\n\n')
 
 #Продажи по брендам
 brand = df.groupby('brand')['quantity'].sum().sort_values(ascending=False).head(10)
@@ -424,4 +464,4 @@ for k, v in structure_columns.items():
     )
 
 #Сохранение очищенного датасета
-#df.to_csv('autokz2019_clean.csv', index=0)
+df.to_csv('autokz2019_clean.csv', index=0)
