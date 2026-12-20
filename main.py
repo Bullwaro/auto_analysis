@@ -3,6 +3,7 @@ import numpy as np
 from thefuzz import fuzz
 import re
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 PATH = 'data/autokz2019.csv'
 
@@ -273,7 +274,7 @@ df[[
 ]].astype('category')
 
 print(df.dtypes)
-'''
+
 #Исследовательский анализ данных (EDA)
 columns_for_eda = ['price', 'volume', 'year_prod']
 visual_dict = {
@@ -283,41 +284,43 @@ visual_dict = {
 }
 
 #Цены
-df['price'].plot(
-kind='kde',
-figsize=(10, 5),
-ind=np.linspace(df['price'].min(), df['price'].max(), 1000),
-rot=0
+plt.figure(figsize=(10, 5))
+sns.kdeplot(
+    data=df,
+    x='price',
+    weights='quantity',
+    bw_adjust=1,
+    fill=True
 )
 
 plt.title(visual_dict['price'][0])
 plt.xlabel(visual_dict['price'][1])
-plt.ylabel('Количество автомобилей')
+plt.ylabel('Плотность вероятности')
 plt.tight_layout()
 plt.show()
-print(df['price'].describe(), end='\n\n')
 
 #Объёмы двигателей
-df['volume'].plot(
-kind='kde',
-figsize=(10, 5),
-ind=np.linspace(df['volume'].min(), df['volume'].max(), 1000),
-rot=0
+plt.figure(figsize=(10, 5))
+sns.kdeplot(
+    data=df,
+    x='volume',
+    weights='quantity',
+    bw_adjust=1,
+    fill=True
 )
 
 plt.title(visual_dict['volume'][0])
 plt.xlabel(visual_dict['volume'][1])
-plt.ylabel('Количество автомобилей')
+plt.ylabel('Плотность вероятности')
 plt.tight_layout()
 plt.show()
-print(df['volume'].describe(), end='\n\n')
 
 
 #Год выпуска
-df['year_prod'].value_counts().sort_index().plot(
-kind='bar',
-figsize=(10, 5),
-rot=0
+df.groupby('year_prod')['quantity'].sum().sort_index().plot(
+    kind='bar',
+    figsize=(10, 5),
+    rot=0
 )
 
 plt.title(visual_dict['year_prod'][0])
@@ -325,8 +328,6 @@ plt.xlabel(visual_dict['year_prod'][1])
 plt.ylabel('Количество автомобилей')
 plt.tight_layout()
 plt.show()
-print(df['year_prod'].describe())
-'''
 
 #Продажи по брендам
 brand = df.groupby('brand')['quantity'].sum().sort_values(ascending=False).head(10)
