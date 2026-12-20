@@ -134,6 +134,8 @@ print(df['drive'].unique())
 #Числовые столбцы
 df['quantity'] = df['quantity'].astype('Int64')
 df[['price', 'sales']] = df[['price', 'sales']].astype(int)
+df['year_prod'] = df['year_prod'].str.replace(r'\s+', '', regex=True).astype('Int64')
+
 #Проверка типов
 print(df.dtypes)
 
@@ -226,6 +228,7 @@ df.loc[(df['brand'] == 'Chevrolet') & (df['model'] == 'Niva'), 'volume'] = 1.7
 df.loc[(df['brand'] == 'Jaguar') & (df['model'] == 'I-Pace'), 'volume'] = 0
 df.loc[(df['brand'] == 'Volkswagen') & (df['model'] == 'Polo'), 'volume'] = 1.6
 df.loc[(df['brand'] == 'Isuzu') & (df['model'] == 'NMR'), 'volume'] = 3
+df.loc[(df['brand'] == 'ANKAI') & (df['model'] == 'HFF6124G03EV3'), 'volume'] = 0
 
 #Вывод всех моделей авто с потенциально некорректным объёмом двигателя
 print(df.loc[df['volume'].astype(float) > 7, ['brand', 'model', 'volume']].sort_values('volume', ascending=False))
@@ -270,3 +273,142 @@ df[[
 ]].astype('category')
 
 print(df.dtypes)
+'''
+#Исследовательский анализ данных (EDA)
+columns_for_eda = ['price', 'volume', 'year_prod']
+visual_dict = {
+    'price': ['Распределение цен', 'Цена'],
+    'volume': ['Распределение объёмов двигателей', 'Объём двигателя'],
+    'year_prod': ['Распределение годов выпуска', 'Год выпуска']
+}
+
+#Цены
+df['price'].plot(
+kind='kde',
+figsize=(10, 5),
+ind=np.linspace(df['price'].min(), df['price'].max(), 1000),
+rot=0
+)
+
+plt.title(visual_dict['price'][0])
+plt.xlabel(visual_dict['price'][1])
+plt.ylabel('Количество автомобилей')
+plt.tight_layout()
+plt.show()
+print(df['price'].describe(), end='\n\n')
+
+#Объёмы двигателей
+df['volume'].plot(
+kind='kde',
+figsize=(10, 5),
+ind=np.linspace(df['volume'].min(), df['volume'].max(), 1000),
+rot=0
+)
+
+plt.title(visual_dict['volume'][0])
+plt.xlabel(visual_dict['volume'][1])
+plt.ylabel('Количество автомобилей')
+plt.tight_layout()
+plt.show()
+print(df['volume'].describe(), end='\n\n')
+
+
+#Год выпуска
+df['year_prod'].value_counts().sort_index().plot(
+kind='bar',
+figsize=(10, 5),
+rot=0
+)
+
+plt.title(visual_dict['year_prod'][0])
+plt.xlabel(visual_dict['year_prod'][1])
+plt.ylabel('Количество автомобилей')
+plt.tight_layout()
+plt.show()
+print(df['year_prod'].describe())
+'''
+
+#Продажи по брендам
+print(df.value_counts('brand', normalize=True).head(10))
+#Продажи по моделям
+print(df.value_counts('model', normalize=True).head(10))
+#Продажи по регионам
+print(df.value_counts('region', normalize=True).head(10))
+#Продажи по типам топлива
+print(df.value_counts('fuel', normalize=True))
+#Продажи по коробкам передач
+print(df.value_counts('transmission', normalize=True))
+
+
+#Анализ рынка и позиции «Меркур Авто»
+
+#Доля в разрезе брендов
+brands = pd.crosstab(
+    df['brand'],
+    df['company'],
+    normalize='index'
+) * 100
+print(brands['Mercur Auto'].sort_values(ascending=False))
+
+#Доля в разрезе регионов
+regions = pd.crosstab(
+    df['region'],
+    df['company'],
+    normalize='index'
+) * 100
+print(regions['Mercur Auto'].sort_values(ascending=False))
+
+#Доля в разрезе сегментов
+segments = pd.crosstab(
+    df['segmentation_2013'],
+    df['company'],
+    normalize='index'
+) * 100
+
+print(segments['Mercur Auto'].sort_values(ascending=False))
+
+#Сравнение основных показателей автоцентра с общим рынком
+print('ОБЩИЙ РЫНОК')
+#средний чек
+print('СРЕДНИЙ ЧЕК')
+mask = df['company'] == 'Mercur Auto'
+mercur = df.loc[mask]
+market = df.loc[~mask]
+
+print('Меркур Авто:',
+    mercur['sales'].mean(),
+    'Остальной рынок',
+    market['sales'].mean(),
+    sep='\n')
+
+#структура продаж
+print('СТРУКТУРА ПРОДАЖ')
+#бренды
+print('БРЕНДЫ')
+print('Меркур Авто:',
+    mercur['brand'].value_counts(normalize=True) * 100,
+    'Остальной рынок',
+    market['brand'].value_counts(normalize=True) * 100,
+    sep='\n'
+)
+
+#регионы
+print('РЕГИОНЫ')
+print('Меркур Авто:',
+    mercur['region'].value_counts(normalize=True) * 100,
+    'Остальной рынок',
+    market['region'].value_counts(normalize=True) * 100,
+    sep='\n'
+)
+
+#сегменты
+print('СЕГМЕНТЫ')
+print('Меркур Авто:',
+    mercur['segmentation_2013'].value_counts(normalize=True) * 100,
+    'Остальной рынок',
+    market['segmentation_2013'].value_counts(normalize=True) * 100,
+    sep='\n'
+)
+
+#Сохранение очищенного датасета
+#df.to_csv('autokz2019_clean.csv', index=0)
