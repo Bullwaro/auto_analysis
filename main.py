@@ -329,41 +329,64 @@ print(df['year_prod'].describe())
 '''
 
 #Продажи по брендам
-print(df.value_counts('brand', normalize=True).head(10))
+brand = df.groupby('brand')['quantity'].sum().sort_values(ascending=False).head(10)
+print(brand.div(brand.sum()))
+
 #Продажи по моделям
-print(df.value_counts('model', normalize=True).head(10))
+models = df.groupby('model')['quantity'].sum().sort_values(ascending=False).head(10)
+print(models.div(models.sum()))
+
 #Продажи по регионам
-print(df.value_counts('region', normalize=True).head(10))
+regions = df.groupby('region')['quantity'].sum().sort_values(ascending=False).head(10)
+print(regions.div(regions.sum()))
+
 #Продажи по типам топлива
-print(df.value_counts('fuel', normalize=True))
+fuel = df.groupby('fuel')['quantity'].sum().sort_values(ascending=False)
+print(fuel.div(fuel.sum()))
+
 #Продажи по коробкам передач
-print(df.value_counts('transmission', normalize=True))
+trans = df.groupby('transmission')['quantity'].sum().sort_values(ascending=False)
+print(trans.div(trans.sum()))
 
 
 #Анализ рынка и позиции «Меркур Авто»
 
 #Доля в разрезе брендов
-brands = pd.crosstab(
-    df['brand'],
-    df['company'],
-    normalize='index'
-) * 100
+brands = pd.pivot_table(
+    df,
+    index='brand',
+    columns='company',
+    values='quantity',
+    aggfunc='sum',
+    fill_value=0
+)
+brands = brands.div(brands.sum(axis=1), axis=0) * 100
+
 print(brands['Mercur Auto'].sort_values(ascending=False))
 
 #Доля в разрезе регионов
-regions = pd.crosstab(
-    df['region'],
-    df['company'],
-    normalize='index'
-) * 100
+regions = pd.pivot_table(
+    df,
+    index='region',
+    columns='company',
+    values='quantity',
+    aggfunc='sum',
+    fill_value=0
+)
+regions = regions.div(regions.sum(axis=1), axis=0) * 100
+
 print(regions['Mercur Auto'].sort_values(ascending=False))
 
 #Доля в разрезе сегментов
-segments = pd.crosstab(
-    df['segmentation_2013'],
-    df['company'],
-    normalize='index'
-) * 100
+segments = pd.pivot_table(
+    df,
+    index='segmentation_2013',
+    columns='company',
+    values='quantity',
+    aggfunc='sum',
+    fill_value=0
+)
+segments = segments.div(segments.sum(axis=1), axis=0) * 100
 
 print(segments['Mercur Auto'].sort_values(ascending=False))
 
@@ -376,39 +399,28 @@ mercur = df.loc[mask]
 market = df.loc[~mask]
 
 print('Меркур Авто:',
-    mercur['sales'].mean(),
+    mercur['sales'].sum() / mercur['quantity'].sum(),
     'Остальной рынок',
-    market['sales'].mean(),
+    market['sales'].sum() / market['quantity'].sum(),
     sep='\n')
 
 #структура продаж
 print('СТРУКТУРА ПРОДАЖ')
-#бренды
-print('БРЕНДЫ')
-print('Меркур Авто:',
-    mercur['brand'].value_counts(normalize=True) * 100,
-    'Остальной рынок',
-    market['brand'].value_counts(normalize=True) * 100,
-    sep='\n'
-)
 
-#регионы
-print('РЕГИОНЫ')
-print('Меркур Авто:',
-    mercur['region'].value_counts(normalize=True) * 100,
-    'Остальной рынок',
-    market['region'].value_counts(normalize=True) * 100,
-    sep='\n'
-)
+structure_columns = {
+    'brand': 'БРЕНДЫ',
+    'region': 'РЕГИОНЫ',
+    'segmentation_2013': 'СЕГМЕНТЫ'
+}
 
-#сегменты
-print('СЕГМЕНТЫ')
-print('Меркур Авто:',
-    mercur['segmentation_2013'].value_counts(normalize=True) * 100,
-    'Остальной рынок',
-    market['segmentation_2013'].value_counts(normalize=True) * 100,
-    sep='\n'
-)
+for k, v in structure_columns.items():
+    print(v)
+    print('Меркур Авто:',
+        (mercur.groupby(k)['quantity'].sum() / mercur['quantity'].sum() * 100).sort_values(ascending=False),
+        'Остальной рынок',
+        (market.groupby(k)['quantity'].sum() / market['quantity'].sum() * 100).sort_values(ascending=False),
+        sep='\n'
+    )
 
 #Сохранение очищенного датасета
 #df.to_csv('autokz2019_clean.csv', index=0)
