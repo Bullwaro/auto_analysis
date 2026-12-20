@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 from thefuzz import fuzz
 import re
+import matplotlib.pyplot as plt
 
 PATH = 'data/autokz2019.csv'
 
@@ -59,7 +60,7 @@ df = df.drop_duplicates()
 
 #2 Глубокая очистка и преобразование данных
 
-#Страны
+#Страна производства
 countries_to_rename = {
     'Германия': 'GER',
     'США': 'USA',
@@ -84,7 +85,7 @@ countries_to_rename = {
 df['country'] = df['country'].map(countries_to_rename)
 print(df['country'].unique())
 
-#Топливо
+#Вид топлива
 print(df.loc[df['fuel'].isna()].shape[0])
 fuel_to_rename = {
     'дизель': 'D',
@@ -130,16 +131,7 @@ df['drive'] = df['drive'].replace(drive_to_delete, np.nan)
 
 print(df['drive'].unique())
 
-#Типы данных
-'''
-df['year_prod'] = df['year_prod'].str.replace(r'\s', '', regex=True).astype('Int64')
-df[[
-    'country', 'fuel', 'drive', 'region', 'company', 'month', 'brand', 'segmentation_2013', 'class_2013'
-]] = df[[
-    'country', 'fuel', 'drive', 'region', 'company', 'month', 'brand', 'segmentation_2013', 'class_2013'
-]].astype('category')
-'''
-
+#Числовые столбцы
 df['quantity'] = df['quantity'].astype('Int64')
 df[['price', 'sales']] = df[['price', 'sales']].astype(int)
 #Проверка типов
@@ -171,7 +163,7 @@ df['sale_date'] = (
 )
 df = df.drop(columns=['year', 'month'])
 
-#Неявные дубликаты в названиях дилерских центров
+#Название компании: неявные дубликаты в названиях дилерских центров
 import re
 def stripper(string: str):
     return re.sub(r'[\s.,-]+', '', string.lower())
@@ -221,13 +213,60 @@ df['company'] = df['company'].str.strip().replace(company_map)
 
 print(sorted(df['company'].unique()))
 
-#Редактируем объём двигателя
+#Объём двигателя: исправляем объёмы
 df['volume'] = df['volume'].str.replace(r'[^0-9,.]', '', regex=True)
 df['volume'] = df['volume'].str.replace(',', '.')
 df['volume'] = df['volume'].replace('', np.nan)
-print(df['volume'].unique())
+df['volume'] = df['volume'].str.strip('.')
 
-volume_list = df['volume'].unique()
-for t in volume_list:
-    if isinstance(t, str) and re.search(r'[a-zA-ZА-Яа-я]', t):
-        print(t)
+df['volume'] = df['volume'].astype('Float64')
+
+#Меняем аномальные значения (при помощи фактчека)
+df.loc[(df['brand'] == 'Chevrolet') & (df['model'] == 'Niva'), 'volume'] = 1.7
+df.loc[(df['brand'] == 'Jaguar') & (df['model'] == 'I-Pace'), 'volume'] = 0
+df.loc[(df['brand'] == 'Volkswagen') & (df['model'] == 'Polo'), 'volume'] = 1.6
+df.loc[(df['brand'] == 'Isuzu') & (df['model'] == 'NMR'), 'volume'] = 3
+
+#Вывод всех моделей авто с потенциально некорректным объёмом двигателя
+print(df.loc[df['volume'].astype(float) > 7, ['brand', 'model', 'volume']].sort_values('volume', ascending=False))
+
+#Регион и область
+df['region'] = df['region'].str.title()
+df['area'] = df['area'].str.title()
+
+#Тип трансмиссии
+trans_dict = {
+    'Автомат': ['S-tronic', 'S-Tronic', 'Tiptronic', 'АКПП', 'АКП',
+    'Steptronic', 'AT', '6 АТ', '6АТ', '8AT', '6AT',
+    'Powershift S6', '6 AT', '5 AT', '5AT',
+    '7 DCT', '7DCT', 'DCT', '8 AT', '4 АТ', '4АТ', '4AT',
+    '8АТ', '8 АТ', 'AMT', 'CVT', 'CVT (вариатор)',
+    'CVT (вариATор)', 'CVT(вAриATор)',
+    '7G-TRONIC', '9G-TRONIC', '12AT', '12АТ',
+    '5АТ', '7АТ', '7AT', 'PDK', '8-ступ АКПП',
+    '8АКПП', '8 АКПП Tiptronic S', '7 АКПП (PDK)',
+    '7 АКПП PDK', '8 АКПП (PDK)', 'АТ', 'АT',
+    '7 АКП', '7АКП', 'А/T', '8A', '7 DSG', '7DSG',
+    '6 DSG', '6DSG', 'DSG', '6A', '6А', 'A/T', '9AT'],
+
+    'Механика': ['5 МТ', 'MT', 'Мех.', '6 MT', '6MT', 'МКПП',
+    '5МТ', 'МТ', '6 МТ', '6МТ', '5MT', '6M/T',
+    'МT', 'М/T', 'M/T', 'МКП', '5M', '5М'],
+
+    np.nan : ['8', '4WD', 'Передний', '0', '#Н/Д', 'TDI', 'РЕДУКТОР']
+}
+
+for k, v in trans_dict.items():
+    for model in v:
+        df.loc[df['transmission'].str.strip() == model, 'transmission'] = k
+
+print(df['transmission'].unique())
+
+#Финальные преобразования типов
+df[[
+    'fuel', 'transmission', 'drive', 'segmentation_2013', 'class_2013'
+]] = df[[
+    'fuel', 'transmission', 'drive', 'segmentation_2013', 'class_2013'
+]].astype('category')
+
+print(df.dtypes)
